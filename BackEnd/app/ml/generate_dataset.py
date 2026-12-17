@@ -62,6 +62,11 @@ anomaly_indices = rng.choice(
     replace=False
 )
 
+# Create ground-truth labels
+data["actual_anomaly"] = 0
+
+data.loc[anomaly_indices, "actual_anomaly"] = 1
+
 data.loc[anomaly_indices[:25], "wbc"] *= 4
 
 data.loc[anomaly_indices[25:50], "glucose"] *= 3
