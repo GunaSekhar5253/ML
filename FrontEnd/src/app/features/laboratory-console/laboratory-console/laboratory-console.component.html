@@ -1,0 +1,160 @@
+<div class="dashboard">
+
+  <!-- Header -->
+  <header class="page-header">
+    <div>
+      <h1>Laboratory Intelligence Console</h1>
+      <p>Laboratory result monitoring and anomaly analysis</p>
+    </div>
+
+    <span class="live-status">● Demo Mode</span>
+  </header>
+
+  <!-- Summary Cards -->
+  <section class="summary-cards">
+
+    <div class="summary-card">
+      <h3>Total Tests</h3>
+      <h2>{{ totalTests }}</h2>
+    </div>
+
+    <div class="summary-card">
+      <h3>Abnormal Results</h3>
+      <h2 class="abnormal-value">{{ abnormalCount }}</h2>
+    </div>
+
+    <div class="summary-card">
+      <h3>Review Required</h3>
+      <h2>{{ abnormalCount }}</h2>
+    </div>
+
+  </section>
+
+  <!-- Patient Information -->
+  <section class="patient-card">
+
+    <h2>Sample Information</h2>
+
+    <div class="patient-details">
+
+      <div>
+        <label>Patient ID</label>
+        <p>{{ sample.patientId }}</p>
+      </div>
+
+      <div>
+        <label>Patient Name</label>
+        <p>{{ sample.patientName }}</p>
+      </div>
+
+      <div>
+        <label>Sample ID</label>
+        <p>{{ sample.sampleId }}</p>
+      </div>
+
+      <div>
+        <label>Collected At</label>
+        <p>{{ sample.collectedAt }}</p>
+      </div>
+
+    </div>
+
+  </section>
+
+  <!-- Laboratory Results -->
+  <section class="results-card">
+
+    <div class="section-header">
+      <div>
+        <h2>Laboratory Test Results</h2>
+        <p>Automatically validated against configured reference ranges</p>
+      </div>
+
+      <span class="test-count">
+        {{ totalTests }} Tests
+      </span>
+    </div>
+
+    <div class="table-container">
+
+      <table>
+
+        <thead>
+          <tr>
+            <th>Test Name</th>
+            <th>Result</th>
+            <th>Unit</th>
+            <th>Reference Range</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+
+        <tbody>
+
+          <tr *ngFor="let result of sample.results">
+
+            <td class="test-name">
+              {{ result.testName }}
+            </td>
+
+            <td class="result-value">
+              {{ result.value | number }}
+            </td>
+
+            <td>{{ result.unit }}</td>
+
+            <td>{{ result.referenceRange }}</td>
+
+            <td>
+              <span class="status" [ngClass]="getStatus(result).toLowerCase()">
+
+                <span class="status-dot"></span>
+
+                {{ getStatus(result) }}
+
+              </span>
+            </td>
+
+          </tr>
+
+          <tr *ngIf="sample.results.length === 0">
+            <td colspan="5" class="empty-state">
+              No laboratory results available.
+            </td>
+          </tr>
+
+        </tbody>
+
+      </table>
+
+    </div>
+
+  </section>
+
+  <!-- Result Summary -->
+  <section class="result-summary">
+
+    <h2>Result Distribution</h2>
+
+    <div class="distribution-cards">
+
+      <div class="distribution-item normal-card">
+        <span>Normal Results</span>
+        <h3>{{ normalCount }}</h3>
+      </div>
+
+      <div class="distribution-item high-card">
+        <span>High Results</span>
+        <h3>{{ highCount }}</h3>
+      </div>
+
+      <div class="distribution-item low-card">
+        <span>Low Results</span>
+        <h3>{{ lowCount }}</h3>
+      </div>
+
+    </div>
+
+  </section>
+
+</div>
