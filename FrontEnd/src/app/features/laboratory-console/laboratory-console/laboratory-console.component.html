@@ -1,160 +1,291 @@
-<div class="dashboard">
-
-  <!-- Header -->
-  <header class="page-header">
-    <div>
-      <h1>Laboratory Intelligence Console</h1>
-      <p>Laboratory result monitoring and anomaly analysis</p>
+<main class="console">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <span></span>
+        <span></span>
+      </div>
+      <div>
+        <h1>Laboratory Intelligence</h1>
+        <p>Clinical analysis console</p>
+      </div>
     </div>
-
-    <span class="live-status">● Demo Mode</span>
+    <div class="connection"><span></span> Connected</div>
   </header>
 
-  <!-- Summary Cards -->
-  <section class="summary-cards">
-
-    <div class="summary-card">
-      <h3>Total Tests</h3>
-      <h2>{{ totalTests }}</h2>
-    </div>
-
-    <div class="summary-card">
-      <h3>Abnormal Results</h3>
-      <h2 class="abnormal-value">{{ abnormalCount }}</h2>
-    </div>
-
-    <div class="summary-card">
-      <h3>Review Required</h3>
-      <h2>{{ abnormalCount }}</h2>
-    </div>
-
-  </section>
-
-  <!-- Patient Information -->
-  <section class="patient-card">
-
-    <h2>Sample Information</h2>
-
-    <div class="patient-details">
-
+  <div class="page">
+    <section class="welcome">
       <div>
-        <label>Patient ID</label>
-        <p>{{ sample.patientId }}</p>
+        <span class="eyebrow">WORKSPACE</span>
+        <h2>Laboratory Results</h2>
+        <p>Enter patient details, review test values and run anomaly analysis.</p>
+      </div>
+      <div class="date-chip">Today <strong>{{ sample.collectedAt || 'Ready for entry' }}</strong></div>
+    </section>
+
+    <section class="metrics" aria-label="Laboratory summary">
+      <article class="metric">
+        <div class="metric-icon neutral" aria-hidden="true">#</div>
+        <div><span>Total tests</span><strong>{{ totalTests }}</strong></div>
+      </article>
+      <article class="metric">
+        <div class="metric-icon warning" aria-hidden="true">!</div>
+        <div><span>Abnormal</span><strong>{{ abnormalCount }}</strong></div>
+      </article>
+      <article class="metric">
+        <div class="metric-icon success" aria-hidden="true">✓</div>
+        <div><span>Normal</span><strong>{{ normalCount }}</strong></div>
+      </article>
+      <article class="metric">
+        <div class="metric-icon review" aria-hidden="true">↗</div>
+        <div><span>Needs review</span><strong>{{ abnormalCount }}</strong></div>
+      </article>
+    </section>
+
+    <section class="panel">
+      <div class="panel-heading">
+        <div>
+          <span class="step">01</span>
+          <div>
+            <h3>Patient &amp; sample information</h3>
+            <p>Required fields are marked with an asterisk.</p>
+          </div>
+        </div>
+      </div>
+      <div class="form-grid">
+        <label class="field">
+          <span>Patient ID *</span>
+          <input type="text" name="patientCode" [(ngModel)]="patientCode" placeholder="e.g. PAT-10024">
+        </label>
+        <label class="field">
+          <span>Patient name *</span>
+          <input type="text" name="patientName" [(ngModel)]="patientName" placeholder="Enter full name">
+        </label>
+        <label class="field">
+          <span>Age</span>
+          <input type="number" name="age" [(ngModel)]="age" min="0" max="120" placeholder="Enter age">
+        </label>
+        <label class="field">
+          <span>Gender</span>
+          <select name="gender" [(ngModel)]="gender">
+            <option value="">Select gender</option>
+            <option value="Male">Male</option>
+            <option value="Female">Female</option>
+            <option value="Other">Other</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Sample ID *</span>
+          <input type="text" name="sampleCode" [(ngModel)]="sampleCode" placeholder="e.g. SMP-2025-001">
+        </label>
+      </div>
+    </section>
+
+    <section class="panel results-panel">
+      <div class="panel-heading results-heading">
+        <div>
+          <span class="step">02</span>
+          <div>
+            <h3>Laboratory test results</h3>
+            <p>Values are compared with configured reference ranges.</p>
+          </div>
+        </div>
+        <span class="test-count">{{ totalTests }} tests</span>
       </div>
 
-      <div>
-        <label>Patient Name</label>
-        <p>{{ sample.patientName }}</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Test</th>
+              <th>Result</th>
+              <th>Unit</th>
+              <th>Reference range</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let result of sample.results">
+              <td><span class="test-name">{{ result.testName }}</span></td>
+              <td>
+                <input class="result-input" type="number" [name]="result.testName" [(ngModel)]="result.value"
+                  [placeholder]="getResultPlaceholder(result)" min="0" [attr.aria-label]="result.testName + ' result'">
+              </td>
+              <td class="muted">{{ result.unit }}</td>
+              <td><span class="range">{{ result.referenceRange }}</span></td>
+              <td>
+                <span class="status" [ngClass]="getStatus(result).toLowerCase()">
+                  <span></span>{{ getStatus(result) }}
+                </span>
+              </td>
+            </tr>
+            <tr *ngIf="sample.results.length === 0">
+              <td colspan="5" class="empty">No laboratory results available.</td>
+            </tr>
+          </tbody>
+        </table>
       </div>
 
-      <div>
-        <label>Sample ID</label>
-        <p>{{ sample.sampleId }}</p>
+      <div class="actions">
+        <p *ngIf="saveError" class="error">{{ saveError }}</p>
+        <p *ngIf="predictionError" class="error">{{ predictionError }}</p>
+        <div class="action-buttons">
+          <button class="button secondary" type="button" (click)="runMLPrediction()"
+            [disabled]="isPredicting || isSaving">
+            {{ isPredicting ? 'Analyzing…' : 'Run ML analysis' }}
+          </button>
+          <button class="button primary" type="button" (click)="saveAndAnalyze()" [disabled]="isSaving || isPredicting">
+            {{ isSaving ? 'Saving…' : 'Save & analyze' }}
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <section class="lower-grid">
+      <section class="panel distribution">
+        <div class="panel-heading compact">
+          <h3>Result distribution</h3>
+        </div>
+        <div class="distribution-list">
+          <div><span class="legend normal"></span><span>Normal</span><strong>{{ normalCount }}</strong></div>
+          <div><span class="legend high"></span><span>High</span><strong>{{ highCount }}</strong></div>
+          <div><span class="legend low"></span><span>Low</span><strong>{{ lowCount }}</strong></div>
+        </div>
+      </section>
+
+      <section class="panel ml-result" *ngIf="prediction">
+        <div class="panel-heading compact">
+          <h3>ML anomaly result</h3>
+        </div>
+        <div class="prediction">
+          <div class="prediction-status" [ngClass]="prediction.status.toLowerCase()">{{ prediction.status }}</div>
+          <div><strong>Score {{ prediction.anomaly_score }}</strong>
+            <p>{{ prediction.message }}</p>
+          </div>
+        </div>
+        <small>ML anomaly flag only — not a medical diagnosis.</small>
+      </section>
+    </section>
+
+    <section class="panel saved" *ngIf="savedResult">
+      <div class="panel-heading compact">
+        <div><span class="saved-check">✓</span>
+          <h3>Saved successfully</h3>
+        </div>
+      </div>
+      <dl>
+        <div>
+          <dt>Patient</dt>
+          <dd>{{ savedResult.patient_code }} · {{ savedResult.patient_name }}</dd>
+        </div>
+        <div>
+          <dt>Sample</dt>
+          <dd>{{ savedResult.sample_code }}</dd>
+        </div>
+        <div>
+          <dt>Database IDs</dt>
+          <dd>Patient {{ savedResult.patient_id }} · Sample {{ savedResult.sample_id }} · Prediction {{
+            savedResult.prediction_id }}</dd>
+        </div>
+      </dl>
+    </section>
+
+    <!-- Laboratory History -->
+    <section class="panel history-panel">
+
+      <div class="panel-heading">
+        <div>
+          <span class="step">03</span>
+          <div>
+            <h3>Laboratory history</h3>
+            <p>Previously saved patient samples and ML predictions.</p>
+          </div>
+        </div>
+
+        <button class="button secondary" type="button" (click)="loadLaboratoryHistory()" [disabled]="isLoadingHistory">
+
+          {{ isLoadingHistory ? 'Loading...' : '↻ Refresh history' }}
+
+        </button>
       </div>
 
-      <div>
-        <label>Collected At</label>
-        <p>{{ sample.collectedAt }}</p>
+      <!-- Loading -->
+      <div class="history-message" *ngIf="isLoadingHistory">
+        Loading laboratory records...
       </div>
 
-    </div>
-
-  </section>
-
-  <!-- Laboratory Results -->
-  <section class="results-card">
-
-    <div class="section-header">
-      <div>
-        <h2>Laboratory Test Results</h2>
-        <p>Automatically validated against configured reference ranges</p>
+      <!-- Error -->
+      <div class="history-message error" *ngIf="historyError">
+        {{ historyError }}
       </div>
 
-      <span class="test-count">
-        {{ totalTests }} Tests
-      </span>
-    </div>
+      <!-- History Table -->
+      <div class="table-wrap" *ngIf="!isLoadingHistory">
 
-    <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>Patient</th>
+              <th>Patient ID</th>
+              <th>Sample ID</th>
+              <th>WBC</th>
+              <th>Glucose</th>
+              <th>ML status</th>
+              <th>Anomaly score</th>
+            </tr>
+          </thead>
 
-      <table>
+          <tbody>
 
-        <thead>
-          <tr>
-            <th>Test Name</th>
-            <th>Result</th>
-            <th>Unit</th>
-            <th>Reference Range</th>
-            <th>Status</th>
-          </tr>
-        </thead>
+            <tr *ngFor="let record of history">
 
-        <tbody>
+              <td>
+                <span class="test-name">
+                  {{ record.patient_name }}
+                </span>
+              </td>
 
-          <tr *ngFor="let result of sample.results">
+              <td class="muted">
+                {{ record.patient_code }}
+              </td>
 
-            <td class="test-name">
-              {{ result.testName }}
-            </td>
+              <td>{{ record.sample_code }}</td>
 
-            <td class="result-value">
-              {{ result.value | number }}
-            </td>
+              <td>{{ record.wbc | number }}</td>
 
-            <td>{{ result.unit }}</td>
+              <td>{{ record.glucose | number }}</td>
 
-            <td>{{ result.referenceRange }}</td>
+              <td>
+                <span class="status" [ngClass]="record.prediction_status.toLowerCase()">
 
-            <td>
-              <span class="status" [ngClass]="getStatus(result).toLowerCase()">
+                  <span></span>
+                  {{ record.prediction_status }}
 
-                <span class="status-dot"></span>
+                </span>
+              </td>
 
-                {{ getStatus(result) }}
+              <td>
+                {{ record.anomaly_score | number:'1.5-5' }}
+              </td>
 
-              </span>
-            </td>
+            </tr>
 
-          </tr>
+            <tr *ngIf="!historyError && history.length === 0">
+              <td colspan="7" class="empty">
+                No laboratory history found.
+              </td>
+            </tr>
 
-          <tr *ngIf="sample.results.length === 0">
-            <td colspan="5" class="empty-state">
-              No laboratory results available.
-            </td>
-          </tr>
+          </tbody>
+        </table>
 
-        </tbody>
-
-      </table>
-
-    </div>
-
-  </section>
-
-  <!-- Result Summary -->
-  <section class="result-summary">
-
-    <h2>Result Distribution</h2>
-
-    <div class="distribution-cards">
-
-      <div class="distribution-item normal-card">
-        <span>Normal Results</span>
-        <h3>{{ normalCount }}</h3>
       </div>
 
-      <div class="distribution-item high-card">
-        <span>High Results</span>
-        <h3>{{ highCount }}</h3>
+      <div class="history-footer" *ngIf="!isLoadingHistory && history.length > 0">
+        Showing {{ history.length }} saved laboratory records
       </div>
 
-      <div class="distribution-item low-card">
-        <span>Low Results</span>
-        <h3>{{ lowCount }}</h3>
-      </div>
+    </section>
 
-    </div>
-
-  </section>
-
-</div>
+  </div>
+</main>
